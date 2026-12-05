@@ -30,6 +30,7 @@ A lightweight, native Win32 C++ taskbar widget for Windows 10 & Windows 11 that 
 - **12-Hour / 24-Hour Format**: Defaults to 12-hour (`AM/PM` / `ص/م`) with a quick right-click toggle to 24-hour.
 - **Bilingual UI (Arabic & English)**: Follows the Windows display language on first run, switchable at any time from the right-click menu.
 - **Dark Mode & System Theme**: Follows Windows Light/Dark theme (`AppsUseLightTheme` / `SystemUsesLightTheme`), defaulting to Dark Mode.
+- **Choose the Screen**: Show the widget on all screens, or only on one screen you pick from **Show on screen** in the right-click menu. If that screen is unplugged, the widget shows on the main screen until it is plugged back in.
 - **Zero Dependencies**: Single standalone static `.exe` (~250 KB), no .NET or external runtime required.
 
 ## Usage
@@ -47,6 +48,7 @@ A lightweight, native Win32 C++ taskbar widget for Windows 10 & Windows 11 that 
    - Language (`العربية` / `English`)
    - 12-hour / 24-hour format
    - Yellow (pre-Adhan) and red (Iqamah) highlights
+   - Show on screen (all screens or one screen)
    - Background behind taskbar text (for transparent taskbar mods)
    - Start with Windows
    - Check for updates
@@ -108,6 +110,7 @@ The taskbar widget concept, layered rendering approach, and clean native Win32 a
 - **تنسيق 12 / 24 ساعة:** الافتراضي 12 ساعة (`ص/م`) مع خيار التبديل السريع إلى 24 ساعة.
 - **دعم اللغتين العربية والإنجليزية:** تتبع لغة عرض ويندوز عند أول تشغيل، مع إمكانية التبديل من قائمة زر الفأرة الأيمن.
 - **الوضع الداكن:** يتبع ثيم النظام مع اعتماد الوضع الداكن افتراضياً في القوائم والنوافذ.
+- **اختيار الشاشة:** يظهر العداد على كل الشاشات، أو على شاشة واحدة تختارها من **الظهور على الشاشة** في قائمة الزر الأيمن. إذا فُصلت تلك الشاشة يظهر على الشاشة الرئيسية حتى تُوصل من جديد.
 
 ### طريقة الاستخدام
 
@@ -116,7 +119,7 @@ The taskbar widget concept, layered rendering approach, and clean native Win32 a
 > [!NOTE]
 > **تنبيه بخصوص رسالة ويندوز (`Windows protected your PC`):** لأن البرنامج مجاني ومفتوح المصدر ولا يحمل شهادة توقيع رقمي مدفوعة، قد يُظهر ويندوز هذه الرسالة عند أول تشغيل. اضغط **More info** (معلومات إضافية) ثم **Run anyway** (التشغيل على أي حال) للمتابعة. كما يمكنك مراجعة الكود المصدري بالكامل وبناؤه بنفسك عبر `build.bat`.
 2. مرّر الماوس فوق العداد لعرض جميع مواقيت اليوم.
-3. اضغط **بزر الفأرة الأيمن** على العداد للوصول إلى جميع الإعدادات (الموقع، نظام التوقيت والمذهب، الضبط اليدوي، مدة الإقامة، اللغة، تنسيق 12/24 ساعة، التشغيل مع ويندوز).
+3. اضغط **بزر الفأرة الأيمن** على العداد للوصول إلى جميع الإعدادات (الموقع، نظام التوقيت والمذهب، الضبط اليدوي، مدة الإقامة، اللغة، تنسيق 12/24 ساعة، الظهور على الشاشة، التشغيل مع ويندوز).
 
 ### الدعم
 
