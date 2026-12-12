@@ -220,7 +220,39 @@ struct Canvas {
 
 struct Piece { Mask m; Rgb color; int alpha; int gapAfter; };
 
-std::vector<Piece> Layout(HWND taskbar, int& width) {
+int FixedMinWidth(HWND taskbar, HFONT icons, HFONT text) {
+    static int cachedDpi = 0;
+    static bool cachedArabic = false;
+    static int cachedW = 0;
+
+    int dpi = DpiFor(taskbar);
+    bool isArabic = false;
+    for (wchar_t c : g_label) {
+        if (c >= 0x0600 && c <= 0x06FF) { isArabic = true; break; }
+    }
+    if (cachedW > 0 && cachedDpi == dpi && cachedArabic == isArabic) return cachedW;
+
+    auto px = [&](int v) { return Px(taskbar, v); };
+    int iconW = RenderMask(std::wstring(1, 0xE708), icons, g_light).w;
+    int maxLabelW = 0;
+    if (isArabic) {
+        for (const wchar_t* s : { L"الفجر", L"الظهر", L"العصر", L"المغرب", L"العشاء", L"الإقامة" }) {
+            maxLabelW = std::max(maxLabelW, RenderMask(s, text, g_light).w);
+        }
+    } else {
+        for (const wchar_t* s : { L"Fajr", L"Dhuhr", L"Asr", L"Maghrib", L"Isha", L"Iqamah" }) {
+            maxLabelW = std::max(maxLabelW, RenderMask(s, text, g_light).w);
+        }
+    }
+    int maxTimeW = RenderMask(L"88:88:88", text, g_light).w;
+
+    cachedDpi = dpi;
+    cachedArabic = isArabic;
+    cachedW = px(8) * 2 + iconW + px(6) + maxLabelW + px(5) + maxTimeW;
+    return cachedW;
+}
+
+std::vector<Piece> Layout(HWND taskbar, int& width, int& contentWidth) {
     auto px = [&](int v) { return Px(taskbar, v); };
     Rgb fg = g_light ? Rgb{ 0, 0, 0 } : Rgb{ 255, 255, 255 };
     Rgb accent = g_light ? Rgb{ 0, 120, 212 } : Rgb{ 96, 205, 255 };
@@ -237,11 +269,14 @@ std::vector<Piece> Layout(HWND taskbar, int& width) {
     if (!g_timeText.empty()) {
         out.push_back({ RenderMask(g_timeText, text, g_light), tc, 255, 0 });
     }
+
+    int minW = hasText ? FixedMinWidth(taskbar, icons, text) : 0;
     DeleteObject(icons);
     DeleteObject(text);
 
-    width = px(8) * 2;
-    for (auto& p : out) width += p.m.w + p.gapAfter;
+    contentWidth = 0;
+    for (auto& p : out) contentWidth += p.m.w + p.gapAfter;
+    width = std::max(px(8) * 2 + contentWidth, minW);
     return out;
 }
 
@@ -250,8 +285,8 @@ void PaintBar(BarInstance& b) {
     RECT bar{};
     GetClientRect(b.taskbar, &bar);
     int H = bar.bottom - bar.top;
-    int W = 0;
-    auto pieces = Layout(b.taskbar, W);
+    int W = 0, contentW = 0;
+    auto pieces = Layout(b.taskbar, W, contentW);
     if (W <= 0 || H <= 0) return;
     Canvas cv(W, H);
     auto px = [&](int v) { return Px(b.taskbar, v); };
@@ -269,7 +304,7 @@ void PaintBar(BarInstance& b) {
     if (g_boxAlpha > 0) roundRect(px(4), px(6), Rgb{ GetRValue(g_boxColor), GetGValue(g_boxColor), GetBValue(g_boxColor) }, g_boxAlpha);
     if (b.hover) roundRect(px(4), px(4), g_light ? Rgb{ 0, 0, 0 } : Rgb{ 255, 255, 255 }, g_light ? 20 : 26);
 
-    int x = px(8);
+    int x = (W - contentW) / 2;
     for (auto& p : pieces) {
         cv.Draw(p.m, x, (H - p.m.h) / 2, p.color, p.alpha);
         x += p.m.w + p.gapAfter;
