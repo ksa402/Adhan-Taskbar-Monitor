@@ -388,9 +388,11 @@ bool RepositionBar(BarInstance& b) {
     HWND wbSibling = FindWindowExW(b.taskbar, nullptr, L"WirelessBatteryWidget", nullptr);
     if (wbSibling && IsWindowVisible(wbSibling)) {
         GetWindowRect(wbSibling, &wr);
-        if (wr.right > wr.left && wr.top < bar.bottom && wr.bottom > bar.top) {
-            if (rtl) { if (wr.right > edge) edge = wr.right; }
-            else     { if (wr.left < edge) edge = wr.left; }
+        bool overlaps = wr.right > wr.left && wr.top < bar.bottom && wr.bottom > bar.top &&
+                        (rtl ? (wr.left < edge + b.size.cx + px(6) && wr.right > edge)
+                             : (wr.right > edge - b.size.cx - px(6) && wr.left < edge));
+        if (overlaps) {
+            edge = rtl ? wr.right : wr.left;
         } else {
             wr = {};
         }

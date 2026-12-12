@@ -4,8 +4,8 @@
 1 24 "app.manifest"
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 1,2,5,0
-PRODUCTVERSION 1,2,5,0
+FILEVERSION 1,2,6,0
+PRODUCTVERSION 1,2,6,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -15,8 +15,8 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "Adhan Taskbar Monitor"
       VALUE "ProductName", "Adhan Taskbar Monitor"
-      VALUE "FileVersion", "1.2.5"
-      VALUE "ProductVersion", "1.2.5"
+      VALUE "FileVersion", "1.2.6"
+      VALUE "ProductVersion", "1.2.6"
       VALUE "OriginalFilename", "AdhanMonitor.exe"
     END
   END
