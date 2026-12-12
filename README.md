@@ -12,7 +12,7 @@ A lightweight, native Win32 C++ taskbar widget for Windows 10 & Windows 11 that 
 
 ## Features
 
-- **Native Taskbar Integration**: Renders directly on the Windows taskbar (`Shell_TrayWnd`) with crisp DPI-aware text (`PerMonitorV2`), hover highlight, Windows 11 Widgets button avoidance, Windows 10 `ReBarWindow32` support, and automatic recovery on Explorer restart.
+- **Native Taskbar Integration**: Renders directly on the Windows taskbar (`Shell_TrayWnd`) with crisp DPI-aware text (`PerMonitorV2`), **fixed widget width** (centered layout that prevents resizing jitter or shifting adjacent taskbar icons), hover highlight, Windows 11 Widgets button avoidance, Windows 10 `ReBarWindow32` support, and automatic recovery on Explorer restart.
 - **Live Adhan & Iqamah Countdown**:
   - Counts down to the next Adhan with Western/English numerals.
   - **5 minutes before Adhan**: Shows a steady translucent yellow rounded box behind the countdown (optional).
@@ -53,6 +53,13 @@ A lightweight, native Win32 C++ taskbar widget for Windows 10 & Windows 11 that 
    - Start with Windows
    - Check for updates
 
+## Changelog
+
+- **v1.2.5**: Fixed taskbar widget width to the maximum possible prayer + countdown width (`HH:MM:SS`) with centered content to eliminate resizing jitter.
+- **v1.2.4**: Added **Show on screen** option (all screens or a specific monitor).
+- **v1.2.2**: Improved **Start with Windows** persistence and Windows `StartupApproved\Run` handling.
+- **v1.2.0**: Replaced blinking red alert with steady translucent yellow pre-Adhan (5 min) and red Iqamah highlights with independent menu toggles.
+
 ## Building from Source
 
 Requires MSVC Build Tools (`cl.exe` and `rc.exe` / Windows 10+ SDK).
@@ -92,7 +99,7 @@ The taskbar widget concept, layered rendering approach, and clean native Win32 a
 
 ### المميزات
 
-- **مدمجة بسلاسة في شريط المهام:** تدعم تعدد الشاشات ودقة العرض العالية (`PerMonitorV2`)، وتفادي زر Widgets في ويندوز 11، وتعديل عرض شريط المهام في ويندوز 10، وإعادة الظهور تلقائياً عند إعادة تشغيل Explorer.
+- **مدمجة بسلاسة في شريط المهام:** تدعم تعدد الشاشات ودقة العرض العالية (`PerMonitorV2`)، مع **عرض ثابت** يمنع تغير حجم الأداة أو تحريك الأيقونات المجاورة عند تغير الخانات، وتفادي زر Widgets في ويندوز 11، وتعديل عرض شريط المهام في ويندوز 10، وإعادة الظهور تلقائياً عند إعادة تشغيل Explorer.
 - **عداد الأذان والإقامة وتنبيه بصري:**
   - يعرض المتبقي على الأذان بالأرقام الإنجليزية الواضحة.
   - **قبل الأذان بـ 5 دقائق:** يظهر مربع أصفر شفاف ثابت دائري الحواف خلف العداد (اختياري).
