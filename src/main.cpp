@@ -26,6 +26,7 @@ enum MenuId : UINT {
     ID_TOGGLE_12H,
     ID_PRE_ADHAN_YELLOW,
     ID_IQAMAH_RED,
+    ID_MOVE_MODE,
     ID_WIDGET_BACKGROUND,
     ID_AUTOSTART,
     ID_CHECK_UPDATES,
@@ -419,6 +420,8 @@ void ShowMenu() {
     AppendMenuW(m, MF_STRING | (g_iqamahRed ? MF_CHECKED : 0), ID_IQAMAH_RED,
                 en ? L"Red highlight during Iqamah" : L"تنبيه أحمر أثناء الإقامة");
     std::vector<monitors::Entry> screens = monitors::AddMenu(m, ID_MONITOR_BASE, !en);
+    AppendMenuW(m, MF_STRING | (widget::IsMoveMode() ? MF_CHECKED : 0), ID_MOVE_MODE,
+                en ? L"Edit mode (Drag to move)" : L"وضع التحرير (سحب لتحريك الأداة)");
     AppendMenuW(m, MF_STRING | (g_widgetBackground ? MF_CHECKED : 0), ID_WIDGET_BACKGROUND,
                 en ? L"Background behind taskbar text" : L"خلفية خلف النص (للشريط الشفاف)");
     AppendMenuW(m, MF_STRING | (AutostartEnabled() ? MF_CHECKED : 0), ID_AUTOSTART,
@@ -448,7 +451,7 @@ void ShowMenu() {
             break;
         case ID_CHECK_UPDATES:
             updater::CheckAsync(g_hwnd, WM_UPDATE_RESULT, L"ksa402/Adhan-Taskbar-Monitor",
-                                kSettingsKey, 1, 2, 6, 3, true);
+                                kSettingsKey, 1, 2, 7, 3, true);
             break;
         case ID_PRE_ADHAN_YELLOW:
             g_preAdhanYellow = !g_preAdhanYellow;
@@ -459,6 +462,9 @@ void ShowMenu() {
             g_iqamahRed = !g_iqamahRed;
             SaveBoolSetting(L"IqamahRed", g_iqamahRed);
             UpdateDisplay();
+            break;
+        case ID_MOVE_MODE:
+            widget::SetMoveMode(!widget::IsMoveMode());
             break;
         case ID_EDIT_LOCATION:
             g_dialogOpen = true;
@@ -557,7 +563,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == TIMER_TICK) { UpdateDisplay(); KeepAutostartEntry(); }
             else if (wp == TIMER_UPDATE_CHECK) {
                 updater::CheckAsync(g_hwnd, WM_UPDATE_RESULT, L"ksa402/Adhan-Taskbar-Monitor",
-                                    kSettingsKey, 1, 2, 6, 3, false);
+                                    kSettingsKey, 1, 2, 7, 3, false);
             }
             return 0;
         case WM_POWERBROADCAST:
@@ -645,7 +651,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
     SetTimer(g_hwnd, TIMER_TICK, 1000, nullptr);
     SetTimer(g_hwnd, TIMER_UPDATE_CHECK, 24 * 60 * 60 * 1000, nullptr);
     updater::CheckAsync(g_hwnd, WM_UPDATE_RESULT, L"ksa402/Adhan-Taskbar-Monitor",
-                        kSettingsKey, 1, 2, 6, 3, false);
+                        kSettingsKey, 1, 2, 7, 3, false);
 
     MSG m;
     while (GetMessageW(&m, nullptr, 0, 0) > 0) {

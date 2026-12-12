@@ -14,6 +14,8 @@ void SetDisplay(wchar_t iconGlyph, const std::wstring& label, const std::wstring
 void SetLightTheme(bool light);
 void SetUpdateAvailable(bool on);
 void SetBackground(bool on);
+void SetMoveMode(bool on);
+bool IsMoveMode();
 // Syncs widgets with connected monitors and repositions them; call about once a second.
 bool Reposition();
 RECT ScreenRect(HWND widgetWnd = nullptr);

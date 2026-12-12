@@ -1,5 +1,6 @@
 #include "widget.h"
 #include "monitors.h"
+#include "taskbar_dock.h"
 
 #include <commctrl.h>
 #include <uiautomation.h>
@@ -16,6 +17,7 @@ struct BarInstance {
     HWND rebar = nullptr;
     bool isPrimary = false;
     bool hover = false;
+    bool dragging = false;
     int lastW = -1;
     int lastDpi = 0;
     int lastLeft = -1;
@@ -31,6 +33,8 @@ HWND g_notify = nullptr;
 UINT g_clickMsg = 0;
 bool g_light = false;
 bool g_background = false;
+bool g_moveMode = false;
+taskbar_dock::Side g_dockSide = taskbar_dock::Side::Right;
 bool g_updateDot = false;
 wchar_t g_iconGlyph = 0xE823;
 std::wstring g_label;
@@ -303,6 +307,19 @@ void PaintBar(BarInstance& b) {
     if (g_background) roundRect(px(4), px(6), g_light ? Rgb{ 243, 243, 243 } : Rgb{ 32, 32, 32 }, 240);
     if (g_boxAlpha > 0) roundRect(px(4), px(6), Rgb{ GetRValue(g_boxColor), GetGValue(g_boxColor), GetBValue(g_boxColor) }, g_boxAlpha);
     if (b.hover) roundRect(px(4), px(4), g_light ? Rgb{ 0, 0, 0 } : Rgb{ 255, 255, 255 }, g_light ? 20 : 26);
+    if (g_moveMode) {
+        int inset = px(4);
+        Rgb bc{ 245, 191, 36 };
+        int ba = b.dragging ? 230 : 150;
+        for (int x = 1; x < W - 1; x++) {
+            cv.Blend(x, inset, bc, ba);
+            cv.Blend(x, H - inset - 1, bc, ba);
+        }
+        for (int y = inset; y < H - inset; y++) {
+            cv.Blend(1, y, bc, ba);
+            cv.Blend(W - 2, y, bc, ba);
+        }
+    }
 
     int x = (W - contentW) / 2;
     for (auto& p : pieces) {
@@ -384,20 +401,6 @@ bool RepositionBar(BarInstance& b) {
         }
     }
 
-    RECT wr{};
-    HWND wbSibling = FindWindowExW(b.taskbar, nullptr, L"WirelessBatteryWidget", nullptr);
-    if (wbSibling && IsWindowVisible(wbSibling)) {
-        GetWindowRect(wbSibling, &wr);
-        bool overlaps = wr.right > wr.left && wr.top < bar.bottom && wr.bottom > bar.top &&
-                        (rtl ? (wr.left < edge + b.size.cx + px(6) && wr.right > edge)
-                             : (wr.right > edge - b.size.cx - px(6) && wr.left < edge));
-        if (overlaps) {
-            edge = rtl ? wr.right : wr.left;
-        } else {
-            wr = {};
-        }
-    }
-
     if (b.isPrimary && !rtl) {
         for (const wchar_t* cls : { L"ShellFeedsTaskbarViewWindow", L"DynamicContent2" }) {
             HWND feeds = FindWindowExW(b.taskbar, nullptr, cls, nullptr);
@@ -409,14 +412,9 @@ bool RepositionBar(BarInstance& b) {
     }
 
     RECT wb = b.isPrimary ? WidgetsButtonRect(b.taskbar) : RECT{};
-    if (wb.right > wb.left && wb.top < bar.bottom && wb.bottom > bar.top &&
-        (rtl ? wb.left < edge + b.size.cx + px(2) && wb.right > edge : wb.right > edge - b.size.cx - px(2) && wb.left < edge)) {
-        edge = rtl ? wb.right : wb.left;
-    }
-
-    POINT p{ edge, bar.top };
-    ScreenToClient(b.taskbar, &p);
-    int left = p.x - b.size.cx - px(4);
+    RECT wr{};
+    int left = taskbar_dock::ComputeClientLeft(b.taskbar, b.wnd, kClass, b.size.cx, px(4),
+                                               rtl, bar, edge, wb, g_dockSide);
 
     if (b.isPrimary) {
         DWORD customOffset = 0, sz = sizeof(customOffset);
@@ -453,13 +451,41 @@ bool RepositionBar(BarInstance& b) {
 LRESULT CALLBACK WidgetProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto* b = reinterpret_cast<BarInstance*>(GetWindowLongPtrW(h, GWLP_USERDATA));
     switch (msg) {
-        case WM_MOUSEMOVE:
-            if (b && !b->hover) {
-                b->hover = true;
-                TRACKMOUSEEVENT t{ sizeof(t), TME_LEAVE, h, 0 };
-                TrackMouseEvent(&t);
+        case WM_SETCURSOR:
+            if (LOWORD(lp) == HTCLIENT) {
+                SetCursor(LoadCursorW(nullptr, g_moveMode ? IDC_SIZEALL : IDC_HAND));
+                return TRUE;
+            }
+            return DefWindowProcW(h, msg, wp, lp);
+        case WM_LBUTTONDOWN:
+            if (b && g_moveMode) {
+                b->dragging = true;
+                SetCapture(h);
                 PaintBar(*b);
-                RepositionBar(*b);
+                return 0;
+            }
+            return 0;
+        case WM_MOUSEMOVE:
+            if (b) {
+                if (b->dragging && g_moveMode) {
+                    POINT pt{};
+                    GetCursorPos(&pt);
+                    if (taskbar_dock::HandleDragMove(b->taskbar, b->wnd, kClass,
+                                                     L"Software\\AdhanTaskbarMonitor", pt, g_dockSide)) {
+                        for (auto& bar : g_bars) {
+                            bar->lastLeft = -1;
+                            RepositionBar(*bar);
+                        }
+                    }
+                    return 0;
+                }
+                if (!b->hover) {
+                    b->hover = true;
+                    TRACKMOUSEEVENT t{ sizeof(t), TME_LEAVE, h, 0 };
+                    TrackMouseEvent(&t);
+                    PaintBar(*b);
+                    RepositionBar(*b);
+                }
             }
             return 0;
         case WM_MOUSELEAVE:
@@ -470,8 +496,20 @@ LRESULT CALLBACK WidgetProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             }
             return 0;
         case WM_LBUTTONUP:
+            if (b && b->dragging) {
+                b->dragging = false;
+                ReleaseCapture();
+                PaintBar(*b);
+                return 0;
+            }
             if (b && b->tip) SendMessageW(b->tip, TTM_POP, 0, 0);
-            PostMessageW(g_notify, g_clickMsg, 0, reinterpret_cast<LPARAM>(h));
+            if (!g_moveMode) PostMessageW(g_notify, g_clickMsg, 0, reinterpret_cast<LPARAM>(h));
+            return 0;
+        case WM_CAPTURECHANGED:
+            if (b && b->dragging) {
+                b->dragging = false;
+                PaintBar(*b);
+            }
             return 0;
         case WM_RBUTTONUP:
             if (b && b->tip) SendMessageW(b->tip, TTM_POP, 0, 0);
@@ -581,6 +619,7 @@ bool Create(HINSTANCE inst, HWND notifyWnd, UINT clickMsg, bool lightTheme) {
     g_notify = notifyWnd;
     g_clickMsg = clickMsg;
     g_light = lightTheme;
+    g_dockSide = taskbar_dock::LoadSide(L"Software\\AdhanTaskbarMonitor");
     return Reposition();
 }
 
@@ -659,6 +698,16 @@ void SetBackground(bool on) {
     g_background = on;
     for (auto& b : g_bars) PaintBar(*b);
 }
+
+void SetMoveMode(bool on) {
+    g_moveMode = on;
+    for (auto& b : g_bars) {
+        b->dragging = false;
+        PaintBar(*b);
+    }
+}
+
+bool IsMoveMode() { return g_moveMode; }
 
 bool Reposition() {
     auto found = FindAllTaskbars();
