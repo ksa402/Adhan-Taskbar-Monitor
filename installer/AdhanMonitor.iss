@@ -3,7 +3,7 @@
 ; Setup also offers "Install for all users" (Program Files, needs administrator rights).
 
 #ifndef AppVersion
-  #define AppVersion "1.2.8"
+  #define AppVersion "1.2.9"
 #endif
 #define Root ".."
 

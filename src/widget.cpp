@@ -21,6 +21,9 @@ struct BarInstance {
     int lastW = -1;
     int lastDpi = 0;
     int lastLeft = -1;
+    int dockEdge = 0;      // screen X the widget is docked against
+    RECT dockWb{};         // Windows 11 Widgets button, if any
+    int publishedW = -1;   // width the siblings were last told about
     SIZE size{};
     RECT lastTray{};
     RECT lastBar{};
@@ -476,6 +479,8 @@ bool RepositionBar(BarInstance& b) {
 
     RECT wb = b.isPrimary ? WidgetsButtonRect(b.taskbar) : RECT{};
     RECT wr{};
+    b.dockEdge = edge;
+    b.dockWb = wb;
     int left = taskbar_dock::ComputeClientLeft(b.taskbar, b.wnd, kClass, b.size.cx, px(4),
                                                rtl, bar, edge, wb, g_dockSide);
 
@@ -508,11 +513,43 @@ bool RepositionBar(BarInstance& b) {
     b.lastW = b.size.cx;
     b.lastLeft = left;
     SetWindowPos(b.wnd, HWND_TOP, left, 0, b.size.cx, b.size.cy, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    if (b.publishedW != b.size.cx) {
+        b.publishedW = b.size.cx;
+        taskbar_dock::BroadcastReflow();  // siblings make room at once
+    }
     return true;
+}
+
+UINT_PTR g_moveIdleTimer = 0;
+
+void CALLBACK MoveIdleTimerProc(HWND, UINT, UINT_PTR, DWORD);
+
+// Edit mode locks itself after a minute without moving the widget.
+void TouchMoveMode() {
+    if (g_moveIdleTimer) { KillTimer(nullptr, g_moveIdleTimer); g_moveIdleTimer = 0; }
+    if (g_moveMode) g_moveIdleTimer = SetTimer(nullptr, 0, taskbar_dock::kMoveModeIdleMs, MoveIdleTimerProc);
+}
+
+void CALLBACK MoveIdleTimerProc(HWND, UINT, UINT_PTR, DWORD) {
+    for (auto& bar : g_bars) {
+        if (bar->dragging) { TouchMoveMode(); return; }  // still dragging
+    }
+    widget::SetMoveMode(false);
+}
+
+void RepositionAll() {
+    for (auto& bar : g_bars) {
+        bar->lastLeft = -1;
+        RepositionBar(*bar);
+    }
 }
 
 LRESULT CALLBACK WidgetProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto* b = reinterpret_cast<BarInstance*>(GetWindowLongPtrW(h, GWLP_USERDATA));
+    if (msg == taskbar_dock::ReflowMsg()) {
+        RepositionAll();
+        return 0;
+    }
     switch (msg) {
         case WM_SETCURSOR:
             if (LOWORD(lp) == HTCLIENT) {
@@ -524,6 +561,7 @@ LRESULT CALLBACK WidgetProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (b && g_moveMode) {
                 b->dragging = true;
                 SetCapture(h);
+                TouchMoveMode();
                 PaintBar(*b);
                 return 0;
             }
@@ -533,12 +571,10 @@ LRESULT CALLBACK WidgetProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 if (b->dragging && g_moveMode) {
                     POINT pt{};
                     GetCursorPos(&pt);
-                    if (taskbar_dock::HandleDragMove(b->taskbar, b->wnd, kClass,
-                                                     L"Software\\AdhanTaskbarMonitor", pt, g_dockSide)) {
-                        for (auto& bar : g_bars) {
-                            bar->lastLeft = -1;
-                            RepositionBar(*bar);
-                        }
+                    TouchMoveMode();
+                    if (taskbar_dock::HandleDragMove(b->taskbar, b->wnd, kClass, L"Software\\AdhanTaskbarMonitor", pt, g_dockSide,
+                                                     b->size.cx, Px(b->taskbar, 4), b->dockEdge, b->dockWb)) {
+                        RepositionAll();
                     }
                     return 0;
                 }
@@ -683,6 +719,7 @@ bool Create(HINSTANCE inst, HWND notifyWnd, UINT clickMsg, bool lightTheme) {
     g_clickMsg = clickMsg;
     g_light = lightTheme;
     g_dockSide = taskbar_dock::LoadSide(L"Software\\AdhanTaskbarMonitor");
+    taskbar_dock::PublishSide(kClass, g_dockSide);
     return Reposition();
 }
 
@@ -765,9 +802,11 @@ void SetBackground(bool on) {
 void SetMoveMode(bool on) {
     g_moveMode = on;
     for (auto& b : g_bars) {
+        if (b->dragging && GetCapture() == b->wnd) ReleaseCapture();
         b->dragging = false;
         PaintBar(*b);
     }
+    TouchMoveMode();
 }
 
 bool IsMoveMode() { return g_moveMode; }
