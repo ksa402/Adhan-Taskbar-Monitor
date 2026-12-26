@@ -642,13 +642,13 @@ bool ShowLocationDialog(HINSTANCE inst, HWND parent, LocationConfig& loc, AppLan
     mkLabel(en ? L"Search city:" : L"بحث عن مدينة:", s(14), s(16), s(90), s(20));
     st.editSearch = mkEdit(IDC_SEARCH_EDIT, L"", s(106), s(12), s(168), s(24));
     HWND btnOnline = CreateWindowExW(0, L"BUTTON", en ? L"Search Online" : L"بحث بالإنترنت", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-                                     s(280), s(12), s(90), s(24), dlg, reinterpret_cast<HMENU>(IDC_SEARCH_ONLINE), inst, nullptr);
+                                     s(280), s(12), s(90), s(24), dlg, reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDC_SEARCH_ONLINE)), inst, nullptr);
     SetDlgFont(btnOnline, st.font);
     ThemeCtrl(btnOnline, st.theme.light);
 
     st.listCities = CreateWindowExW(WS_EX_CLIENTEDGE, L"LISTBOX", L"",
                                     WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | LBS_NOTIFY,
-                                    s(14), s(44), s(356), s(140), dlg, reinterpret_cast<HMENU>(IDC_CITY_LIST), inst, nullptr);
+                                    s(14), s(44), s(356), s(140), dlg, reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDC_CITY_LIST)), inst, nullptr);
     SetDlgFont(st.listCities, st.font);
     ThemeCtrl(st.listCities, st.theme.light);
     PopulateLocalFilter(&st, L"");
@@ -728,7 +728,7 @@ bool ShowMethodDialog(HINSTANCE inst, HWND parent, MethodConfig& mc, AppLang lan
     SetDlgFont(lbl1, st.font);
 
     st.comboCalc = CreateWindowExW(0, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
-                                   s(115), s(16), s(260), s(220), dlg, reinterpret_cast<HMENU>(IDC_CALC_METHOD), inst, nullptr);
+                                   s(115), s(16), s(260), s(220), dlg, reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDC_CALC_METHOD)), inst, nullptr);
     SetDlgFont(st.comboCalc, st.font);
     ThemeCtrl(st.comboCalc, st.theme.light);
     for (int i = 0; i < static_cast<int>(CalcMethod::Count); i++) {
@@ -742,7 +742,7 @@ bool ShowMethodDialog(HINSTANCE inst, HWND parent, MethodConfig& mc, AppLang lan
     SetDlgFont(lbl2, st.font);
 
     st.comboAsr = CreateWindowExW(0, L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST,
-                                  s(115), s(58), s(260), s(120), dlg, reinterpret_cast<HMENU>(IDC_ASR_METHOD), inst, nullptr);
+                                  s(115), s(58), s(260), s(120), dlg, reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDC_ASR_METHOD)), inst, nullptr);
     SetDlgFont(st.comboAsr, st.font);
     ThemeCtrl(st.comboAsr, st.theme.light);
     SendMessageW(st.comboAsr, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(prayer::AsrMethodName(AsrMethod::Standard, lang)));
@@ -809,7 +809,7 @@ bool ShowManualAdhanDialog(HINSTANCE inst, HWND parent, const LocationConfig& lo
     st.chkManual = CreateWindowExW(0, L"BUTTON",
                                    en ? L"Use fixed manual Adhan times (HH:MM)" : L"استخدام أوقات أذان يدوية ثابتة (HH:MM)",
                                    WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_AUTOCHECKBOX,
-                                   s(16), s(14), s(310), s(22), dlg, reinterpret_cast<HMENU>(IDC_MANUAL_CHECK), inst, nullptr);
+                                   s(16), s(14), s(310), s(22), dlg, reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDC_MANUAL_CHECK)), inst, nullptr);
     SetDlgFont(st.chkManual, st.font);
     ThemeCtrl(st.chkManual, st.theme.light);
     SendMessageW(st.chkManual, BM_SETCHECK, ma.useManual ? BST_CHECKED : BST_UNCHECKED, 0);
@@ -817,7 +817,7 @@ bool ShowManualAdhanDialog(HINSTANCE inst, HWND parent, const LocationConfig& lo
     st.btnCopy = CreateWindowExW(0, L"BUTTON",
                                  en ? L"Copy from today's calculated times" : L"نسخ من الحساب الفلكي لليوم",
                                  WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-                                 s(16), s(42), s(210), s(24), dlg, reinterpret_cast<HMENU>(IDC_COPY_ASTRO), inst, nullptr);
+                                 s(16), s(42), s(210), s(24), dlg, reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDC_COPY_ASTRO)), inst, nullptr);
     SetDlgFont(st.btnCopy, st.font);
     ThemeCtrl(st.btnCopy, st.theme.light);
 
