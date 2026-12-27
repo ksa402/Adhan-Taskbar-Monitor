@@ -381,12 +381,14 @@ void PaintBar(BarInstance& b) {
             }
     };
     // over the desktop picture: a card of its own, like the dock's islands
-    if (dock_host::IsDock(b.taskbar))
-        dock_host::DrawCard(W, H, px(dock_host::kCardRadius), dock_host::CardLook(g_systemLight),
+    const bool dock = dock_host::IsDock(b.taskbar);
+    const int boxInset = dock ? 0 : px(4);  // the whole card on the dock
+    if (dock)
+        dock_host::DrawCard(W, H, px(dock_host::CardLook(g_systemLight).radius), dock_host::CardLook(g_systemLight),
                             [&](int x, int y, COLORREF c, int a) { cv.Blend(x, y, { GetRValue(c), GetGValue(c), GetBValue(c) }, a); });
     else if (g_background) roundRect(px(4), px(6), g_light ? Rgb{ 243, 243, 243 } : Rgb{ 32, 32, 32 }, 240);
-    if (g_boxAlpha > 0) roundRect(px(4), px(6), Rgb{ GetRValue(g_boxColor), GetGValue(g_boxColor), GetBValue(g_boxColor) }, g_boxAlpha);
-    if (b.hover) roundRect(px(4), px(4), g_light ? Rgb{ 0, 0, 0 } : Rgb{ 255, 255, 255 }, g_light ? 20 : 26);
+    if (g_boxAlpha > 0) roundRect(boxInset, px(6), Rgb{ GetRValue(g_boxColor), GetGValue(g_boxColor), GetBValue(g_boxColor) }, g_boxAlpha);
+    if (b.hover) roundRect(boxInset, px(4), g_light ? Rgb{ 0, 0, 0 } : Rgb{ 255, 255, 255 }, g_light ? 20 : 26);
     if (g_moveMode) {
         int inset = px(4);
         Rgb bc{ 245, 191, 36 };
@@ -416,6 +418,8 @@ void PaintBar(BarInstance& b) {
             for (int dx = -r; dx <= r; dx++)
                 if (dx * dx + dy * dy <= r * r) cv.Blend(cx + dx, cy + dy, dotCol, 240);
     }
+
+    if (dock) dock_host::ClipToCard(cv.px, W, H, px(dock_host::CardLook(g_systemLight).radius));
 
     HDC screen = GetDC(nullptr);
     HDC mem = CreateCompatibleDC(screen);
@@ -447,6 +451,8 @@ bool RepositionBar(BarInstance& b) {
             b.lastDpi = dockDpi;
             PaintBar(b);
         }
+        const dock_host::Look look = dock_host::CardLook(g_systemLight);
+        dock_glass::Set(b.wnd, look.glass, MulDiv(look.radius, dockDpi, 96));
         taskbar_order::PlaceOnDock(b.taskbar, b.wnd, kClass, b.size);
         return true;
     }
