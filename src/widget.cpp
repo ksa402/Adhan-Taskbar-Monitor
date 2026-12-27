@@ -384,7 +384,7 @@ void PaintBar(BarInstance& b) {
     const bool dock = dock_host::IsDock(b.taskbar);
     const int boxInset = dock ? 0 : px(4);  // the whole card on the dock
     if (dock)
-        dock_host::DrawCard(W, H, px(dock_host::CardLook(g_systemLight).radius), dock_host::CardLook(g_systemLight),
+        dock_host::DrawCard(W, H, px(dock_host::CardLook(g_systemLight).radius), dock_host::CardLook(g_systemLight), dock_glass::Get(b.wnd),
                             [&](int x, int y, COLORREF c, int a) { cv.Blend(x, y, { GetRValue(c), GetGValue(c), GetBValue(c) }, a); });
     else if (g_background) roundRect(px(4), px(6), g_light ? Rgb{ 243, 243, 243 } : Rgb{ 32, 32, 32 }, 240);
     if (g_boxAlpha > 0) roundRect(boxInset, px(6), Rgb{ GetRValue(g_boxColor), GetGValue(g_boxColor), GetBValue(g_boxColor) }, g_boxAlpha);
@@ -452,8 +452,8 @@ bool RepositionBar(BarInstance& b) {
             PaintBar(b);
         }
         const dock_host::Look look = dock_host::CardLook(g_systemLight);
-        dock_glass::Set(b.wnd, look.glass, MulDiv(look.radius, dockDpi, 96));
         taskbar_order::PlaceOnDock(b.taskbar, b.wnd, kClass, b.size);
+        if (dock_glass::Refresh(b.wnd, look.glass, MulDiv(8, dockDpi, 96))) PaintBar(b);
         return true;
     }
     RECT bar{};
