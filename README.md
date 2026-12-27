@@ -12,6 +12,7 @@ A lightweight, native Win32 C++ taskbar widget for Windows 10 & Windows 11 that 
 
 ## Features
 
+- **RustyFiles Dock**: When the [RustyFiles](https://github.com/gelenmedya/rustyfiles) dock replaces the Windows taskbar, the widget stands beside its clock island, on the same see-through blurred glass, and returns to the taskbar when the dock closes (bottom and top docks).
 - **Native Taskbar Integration**: Renders directly on the Windows taskbar (`Shell_TrayWnd`) with crisp DPI-aware text (`PerMonitorV2`), **fixed widget width** (centered layout that prevents resizing jitter or shifting adjacent taskbar icons), hover highlight, Windows 11 Widgets button avoidance, Windows 10 `ReBarWindow32` support, and automatic recovery on Explorer restart.
 - **Live Adhan & Iqamah Countdown**:
   - Counts down to the next Adhan with Western/English numerals.

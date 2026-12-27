@@ -5,6 +5,7 @@
 #include "prayer.h"
 #include "settings_ui.h"
 #include "updater.h"
+#include "addon.h"
 #include "widget.h"
 #include "monitors.h"
 
@@ -136,7 +137,7 @@ bool AutostartEnabled() {
 }
 
 void SetAutostart(bool on) {
-    SaveBoolSetting(L"AutostartWanted", on);
+    SaveBoolSetting(addon::AutostartValue(ExePath()), on);
     HKEY k = nullptr;
     if (RegCreateKeyExW(HKEY_CURRENT_USER, kRunKey, 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) != ERROR_SUCCESS) return;
     if (on) {
@@ -158,7 +159,7 @@ void KeepAutostartEntry() {
     ULONGLONG now = GetTickCount64();
     if (last && now - last < 60000) return;
     last = now;
-    if (!LoadBoolSetting(L"AutostartWanted", true)) return;
+    if (!LoadBoolSetting(addon::AutostartValue(ExePath()), !addon::Installed(ExePath()))) return;
     wchar_t buf[MAX_PATH * 2]{};
     DWORD sz = sizeof(buf);
     if (RegGetValueW(HKEY_CURRENT_USER, kRunKey, kRunValue, RRF_RT_REG_SZ, nullptr, buf, &sz) == ERROR_SUCCESS) {
@@ -451,7 +452,7 @@ void ShowMenu() {
             break;
         case ID_CHECK_UPDATES:
             updater::CheckAsync(g_hwnd, WM_UPDATE_RESULT, L"ksa402/Adhan-Taskbar-Monitor",
-                                kSettingsKey, 1, 2, 11, 3, true);
+                                kSettingsKey, 1, 2, 12, 3, true);
             break;
         case ID_PRE_ADHAN_YELLOW:
             g_preAdhanYellow = !g_preAdhanYellow;
@@ -563,7 +564,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == TIMER_TICK) { UpdateDisplay(); KeepAutostartEntry(); }
             else if (wp == TIMER_UPDATE_CHECK) {
                 updater::CheckAsync(g_hwnd, WM_UPDATE_RESULT, L"ksa402/Adhan-Taskbar-Monitor",
-                                    kSettingsKey, 1, 2, 11, 3, false);
+                                    kSettingsKey, 1, 2, 12, 3, false);
             }
             return 0;
         case WM_POWERBROADCAST:
@@ -595,6 +596,12 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
+    // RustyFiles runs this before it removes the add-on: end the app and take back the start with Windows.
+    if (cmdLine && wcsstr(cmdLine, L"--uninstall")) {
+        addon::QuitRunning(FindWindowW(kWndClass, nullptr), ExePath());
+        if (AutostartEnabled()) SetAutostart(false);
+        return 0;
+    }
     if (cmdLine && wcsstr(cmdLine, L"--quit")) {
         if (HWND w = FindWindowW(kWndClass, nullptr)) {
             PostMessageW(w, WM_CLOSE, 0, 0);
@@ -607,7 +614,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
     HANDLE mutex = CreateMutexW(nullptr, TRUE, L"Local\\AdhanTaskbarMonitor");
     if (GetLastError() == ERROR_ALREADY_EXISTS) return 0;
 
-    if (LoadBoolSetting(L"AutostartWanted", true) && !AutostartEnabled()) {
+    if (LoadBoolSetting(addon::AutostartValue(ExePath()), !addon::Installed(ExePath())) && !AutostartEnabled()) {
         SetAutostart(true);
     }
 
@@ -651,7 +658,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
     SetTimer(g_hwnd, TIMER_TICK, 1000, nullptr);
     SetTimer(g_hwnd, TIMER_UPDATE_CHECK, 24 * 60 * 60 * 1000, nullptr);
     updater::CheckAsync(g_hwnd, WM_UPDATE_RESULT, L"ksa402/Adhan-Taskbar-Monitor",
-                        kSettingsKey, 1, 2, 11, 3, false);
+                        kSettingsKey, 1, 2, 12, 3, false);
 
     MSG m;
     while (GetMessageW(&m, nullptr, 0, 0) > 0) {
